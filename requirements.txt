@@ -1,4 +1,9 @@
-apache-airflow==2.9.3
+# Dépendances utilisées par Jenkins pour valider le code (tests + py_compile).
+# apache-airflow N'EST PAS listé ici volontairement : Jenkins n'en a pas besoin
+# (la logique métier testée dans pipeline_logic.py n'a aucune dépendance à
+# Airflow), et cela évite un conflit de version avec le Python 3.13 fourni par
+# l'image Jenkins (Airflow 2.9.3 ne supporte pas Python 3.13). Airflow lui-même
+# est déjà présent dans l'image apache/airflow:2.9.3 utilisée par docker-compose.
 pandas==2.2.2
 pymongo==4.7.2
 pytest==8.2.0
