@@ -4,7 +4,12 @@
 # Airflow), et cela évite un conflit de version avec le Python 3.13 fourni par
 # l'image Jenkins (Airflow 2.9.3 ne supporte pas Python 3.13). Airflow lui-même
 # est déjà présent dans l'image apache/airflow:2.9.3 utilisée par docker-compose.
-pandas==2.2.2
+#
+# pandas n'est pas fixé à une version précise : les anciennes versions
+# (ex 2.2.2) n'ont pas de wheel précompilé pour Python 3.13 et pip doit les
+# recompiler depuis les sources (très lent, voire en échec). On laisse pip
+# choisir une version récente avec wheel disponible pour l'interpréteur utilisé.
+pandas>=2.2.3
 pymongo==4.7.2
 pytest==8.2.0
 python-dotenv==1.0.1
