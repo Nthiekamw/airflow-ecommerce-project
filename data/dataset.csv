@@ -1,0 +1,16 @@
+commande_id,date,produit,categorie,quantite,prix,montant,region,client
+C0001,2026-01-05,Souris sans fil,Peripherique,2,19.90,39.80,Paris,cli001
+C0002,2026-01-05,Clavier mecanique,Peripherique,1,79.90,79.90,Lyon,cli002
+C0003,2026-01-06,Ecran 27 pouces,Ecran,1,229.00,229.00,Marseille,cli003
+C0004,2026-01-06,Notebook,Ordinateur,1,899.00,899.00,Paris,cli004
+C0005,2026-01-07,Cable HDMI,Accessoire,3,7.50,22.50,Lyon,cli005
+C0006,2026-01-07,Webcam HD,Peripherique,1,45.00,45.00,Toulouse,cli006
+C0007,2026-01-08,Disque SSD 1To,Stockage,2,89.00,178.00,Paris,cli007
+C0008,2026-01-08,Notebook,Ordinateur,1,899.00,899.00,Lyon,cli008
+C0009,2026-01-09,Ecran 27 pouces,Ecran,-1,229.00,-229.00,Marseille,cli009
+C0010,2026-01-09,Souris sans fil,Peripherique,0,19.90,0.00,Paris,cli010
+,2026-01-10,Casque audio,Accessoire,1,59.00,59.00,Lyon,cli011
+C0012,2026-01-10,Notebook,Ordinateur,1,899.00,899.00,Toulouse,cli012
+C0012,2026-01-10,Notebook,Ordinateur,1,899.00,899.00,Toulouse,cli012
+C0014,2026-02-01,Disque SSD 1To,Stockage,1,89.00,89.00,Paris,cli013
+C0015,2026-02-02,Clavier mecanique,Peripherique,2,79.90,159.80,Marseille,cli014
