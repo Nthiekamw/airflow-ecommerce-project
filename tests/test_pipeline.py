@@ -1,16 +1,21 @@
 """
-Tests unitaires pour les fonctions métier du DAG ecommerce_sales_pipeline.
-Ces tests n'exécutent pas Airflow : ils testent la logique Python pure,
-ce qui permet de les lancer dans Jenkins sans instance Airflow active.
+Tests unitaires pour la logique métier pure (pipeline_logic.py).
+Aucune dépendance à Airflow : ces tests tournent avec juste pandas/pymongo,
+ce qui évite tout conflit de version dans l'environnement Jenkins.
 """
 import os
 import sys
+
 import pandas as pd
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "dags"))
 
-import ecommerce_sales_pipeline as pipeline  # noqa: E402
+from pipeline_logic import (  # noqa: E402
+    compute_quality,
+    compute_global_kpis,
+    compute_category_metrics,
+)
 
 
 @pytest.fixture
@@ -30,46 +35,44 @@ def sample_df():
     )
 
 
-def test_invalid_rows_are_detected(tmp_path, sample_df, monkeypatch):
-    source = tmp_path / "dataset.csv"
-    sample_df.to_csv(source, index=False)
-
-    monkeypatch.setattr(pipeline, "SOURCE_FILE", str(source))
-    monkeypatch.setattr(pipeline, "ERROR_FILE", str(tmp_path / "errors.csv"))
-    monkeypatch.setattr(pipeline, "CLEAN_FILE", str(tmp_path / "clean.csv"))
-
-    result = pipeline.check_data_quality(ti=_FakeTI())
-    # montant négatif, quantité <= 0, commande_id manquant, doublon -> 4 invalides
-    assert result["invalid"] >= 1
-    assert result["valid"] + result["invalid"] == len(sample_df)
+def test_invalid_rows_are_detected(sample_df):
+    valid, invalid = compute_quality(sample_df)
+    assert len(invalid) >= 1
+    assert len(valid) + len(invalid) == len(sample_df)
 
 
-def test_global_kpis_computation(tmp_path, sample_df, monkeypatch):
-    clean = sample_df[sample_df["montant"] > 0].copy()
-    clean_path = tmp_path / "clean.csv"
-    clean.to_csv(clean_path, index=False)
-    monkeypatch.setattr(pipeline, "CLEAN_FILE", str(clean_path))
+def test_valid_rows_have_positive_amounts(sample_df):
+    valid, _ = compute_quality(sample_df)
+    assert (valid["montant"] >= 0).all()
+    assert (valid["quantite"] > 0).all()
 
-    metrics = pipeline.compute_global_kpis(ti=_FakeTI())
+
+def test_global_kpis_computation(sample_df):
+    valid, _ = compute_quality(sample_df)
+    metrics = compute_global_kpis(valid)
+
     assert metrics["nb_commandes"] > 0
     assert metrics["chiffre_affaires"] > 0
     assert metrics["panier_moyen"] >= 0
+    assert isinstance(metrics["top_products"], list)
+    assert isinstance(metrics["region_metrics"], list)
 
 
-def test_branch_stops_on_empty_file():
-    ti = _FakeTI(store={("file_empty", "check_file_not_empty"): True})
-    branch = pipeline.branch_on_quality(ti=ti)
-    assert branch == "stop_pipeline_empty_file"
+def test_category_metrics(sample_df):
+    valid, _ = compute_quality(sample_df)
+    result = compute_category_metrics(valid, "Peripherique")
+
+    assert result["categorie"] == "Peripherique"
+    assert result["revenue"] >= 0
+    assert result["orders"] >= 0
 
 
-class _FakeTI:
-    """Simule un TaskInstance Airflow pour tester les fonctions hors DAG."""
-
-    def __init__(self, store=None):
-        self.store = store or {}
-
-    def xcom_push(self, key, value):
-        self.store[(key, "self")] = value
-
-    def xcom_pull(self, key=None, task_ids=None):
-        return self.store.get((key, task_ids))
+def test_empty_dataframe_returns_zero_kpis():
+    empty_df = pd.DataFrame(
+        columns=["commande_id", "date", "produit", "categorie",
+                 "quantite", "prix", "montant", "region", "client"]
+    )
+    metrics = compute_global_kpis(empty_df)
+    assert metrics["nb_commandes"] == 0
+    assert metrics["chiffre_affaires"] == 0
+    assert metrics["panier_moyen"] == 0
