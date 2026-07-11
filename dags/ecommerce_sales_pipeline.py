@@ -154,7 +154,10 @@ def generate_final_report(**context):
     nb_valid = ti.xcom_pull(key="nb_valid_rows", task_ids="check_data_quality")
     nb_invalid = ti.xcom_pull(key="nb_invalid_rows", task_ids="check_data_quality")
 
+    # xcom_pull sur une tâche mappée dynamiquement renvoie un objet
+    # LazyXComAccess, non sérialisable en JSON : on le convertit en liste.
     category_results = ti.xcom_pull(task_ids="analyze_category_task")
+    category_results = list(category_results) if category_results is not None else []
 
     report = {
         "execution_date": context["ds"],
